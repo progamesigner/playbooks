@@ -1,0 +1,36 @@
+- name: Install packages
+  ansible.builtin.package:
+    name: "{{ item }}"
+    state: latest
+  loop:
+  - docker-compose-plugin
+
+- name: Ensure directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+  - "{{ gatus_data_dir }}"
+  - "{{ gatus_data_dir }}/config"
+  - "{{ gatus_data_dir }}/data"
+
+- name: Render Gatus config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ gatus_data_dir }}/config/config.yaml"
+    mode: 0600
+  register: gatus_config
+
+- name: Render Gatus compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ gatus_data_dir }}/compose.yaml"
+    mode: 0644
+
+- name: Start Gatus container
+  ansible.builtin.command: docker compose -f {{ gatus_data_dir }}/compose.yaml up -d --remove-orphans
+  changed_when: false
+
+- name: Restart Gatus on config change
+  ansible.builtin.command: docker compose -f {{ gatus_data_dir }}/compose.yaml restart gatus
+  when: gatus_config.changed

@@ -1,0 +1,51 @@
+---
+storage:
+  type: sqlite
+  path: /data/data.db
+{% if gatus_telegram_token and gatus_telegram_chat_id %}
+
+alerting:
+  telegram:
+    token: "{{ gatus_telegram_token }}"
+    id: "{{ gatus_telegram_chat_id }}"
+    default-alert:
+      enabled: true
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+{% endif %}
+{% if gatus_endpoints %}
+
+endpoints:
+{% for endpoint in gatus_endpoints %}
+- name: "{{ endpoint.name }}"
+  group: "{{ endpoint.group | default('default') }}"
+  url: "{{ endpoint.url }}"
+  interval: {{ endpoint.interval | default('1m') }}
+  conditions:
+{% for condition in endpoint.conditions %}
+  - "{{ condition }}"
+{% endfor %}
+{% if gatus_telegram_token and gatus_telegram_chat_id %}
+  alerts:
+  - type: telegram
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if gatus_external_endpoints %}
+
+external-endpoints:
+{% for endpoint in gatus_external_endpoints %}
+- name: "{{ endpoint.name }}"
+  group: "{{ endpoint.group | default('default') }}"
+  token: "{{ endpoint.token }}"
+{% if endpoint.heartbeat_interval is defined %}
+  heartbeat:
+    interval: {{ endpoint.heartbeat_interval }}
+{% endif %}
+{% if gatus_telegram_token and gatus_telegram_chat_id %}
+  alerts:
+  - type: telegram
+{% endif %}
+{% endfor %}
+{% endif %}

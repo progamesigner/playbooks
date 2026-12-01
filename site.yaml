@@ -21,6 +21,14 @@
   tags:
   - docker
 
+- hosts: edge
+  become: yes
+  roles:
+  - role: edge/gatus
+    when: "'gatus' in (services | default([]))"
+  tags:
+  - edge
+
 - hosts: primary
   become: yes
   roles:

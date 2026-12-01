@@ -1,0 +1,50 @@
+gatus_bind_address: 127.0.0.1:8080
+gatus_data_dir: /opt/gatus
+gatus_endpoints:
+- name: Home Assistant
+  group: default
+  url: https://home.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Windmill
+  group: default
+  url: https://workflow.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Seafile
+  group: default
+  url: https://drive.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Bifrost
+  group: default
+  url: https://ai.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Muninn
+  group: default
+  url: https://memory.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Sleipnir
+  group: default
+  url: https://code.progamesigner.dev
+  interval: 1m
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 168h"
+gatus_external_endpoints: []
+gatus_image: twinproduction/gatus:v5.16.0
+gatus_memory_limit: 128m
+gatus_telegram_chat_id:
+gatus_telegram_token:
