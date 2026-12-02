@@ -18,7 +18,7 @@
 - name: Join Tailnet
   ansible.builtin.command: tailscale up --accept-dns=false --advertise-routes={{ tailscale_advertise_routes }} --auth-key={{ tailscale_auth_key }} --ssh
   when:
-  - tailscale_auth_key is defined
+  - tailscale_auth_key | default('') | length > 0
 
 - name: Start services
   ansible.builtin.service:
