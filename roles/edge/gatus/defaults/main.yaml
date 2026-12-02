@@ -32,7 +32,7 @@ gatus_endpoints:
   - "[CERTIFICATE_EXPIRATION] > 168h"
 - name: Muninn
   group: default
-  url: https://memory.progamesigner.dev
+  url: https://memory.progamesigner.dev/healthz
   interval: 1m
   conditions:
   - "[STATUS] == 200"
