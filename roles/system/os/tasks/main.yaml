@@ -1,3 +1,8 @@
+- name: Update package cache
+  ansible.builtin.apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
 - name: Install packages
   ansible.builtin.package:
     name: "{{ item }}"

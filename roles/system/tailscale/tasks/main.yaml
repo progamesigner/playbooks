@@ -1,7 +1,14 @@
+- name: Ensure APT keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
 - name: Add APT key
-  ansible.builtin.apt_key:
+  ansible.builtin.get_url:
     url: https://pkgs.tailscale.com/stable/ubuntu/focal.noarmor.gpg
-    keyring: /etc/apt/keyrings/tailscale-apt-keyring.gpg
+    dest: /etc/apt/keyrings/tailscale-apt-keyring.gpg
+    mode: "0644"
 
 - name: Add APT repository
   ansible.builtin.apt_repository:
@@ -42,3 +49,23 @@
     --advertise-routes={{ tailscale_advertise_routes }}
     --ssh
   changed_when: false
+
+- name: Check iptables rules file
+  ansible.builtin.stat:
+    path: /etc/iptables/rules.v4
+  register: tailscale_iptables_rules
+
+- name: Allow Tailscale interface in iptables rules file
+  ansible.builtin.lineinfile:
+    path: /etc/iptables/rules.v4
+    line: -A INPUT -i tailscale0 -j ACCEPT
+    insertbefore: '^-A INPUT -j REJECT'
+  when: tailscale_iptables_rules.stat.exists
+
+- name: Allow Tailscale interface in running iptables
+  ansible.builtin.shell: >-
+    iptables -C INPUT -i tailscale0 -j ACCEPT 2>/dev/null
+    || { iptables -I INPUT 1 -i tailscale0 -j ACCEPT && echo ADDED; }
+  register: tailscale_iptables_runtime
+  changed_when: "'ADDED' in tailscale_iptables_runtime.stdout"
+  when: tailscale_iptables_rules.stat.exists
