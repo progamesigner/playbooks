@@ -18,14 +18,19 @@ alerting:
       success-threshold: 2
       send-on-resolved: true
 {% endif %}
-{% if gatus_endpoints %}
+{% if gatus_endpoints or gatus_extra_endpoints %}
 
 endpoints:
-{% for endpoint in gatus_endpoints %}
+{% for endpoint in gatus_endpoints + gatus_extra_endpoints %}
 - name: "{{ endpoint.name }}"
   group: "{{ endpoint.group | default('default') }}"
   url: "{{ endpoint.url }}"
   interval: {{ endpoint.interval | default('1m') }}
+{% if endpoint.dns is defined %}
+  dns:
+    query-name: "{{ endpoint.dns.query_name }}"
+    query-type: "{{ endpoint.dns.query_type | default('A') }}"
+{% endif %}
   conditions:
 {% for condition in endpoint.conditions %}
   - "{{ condition }}"

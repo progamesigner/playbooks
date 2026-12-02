@@ -44,7 +44,76 @@ gatus_endpoints:
   conditions:
   - "[STATUS] == 200"
   - "[CERTIFICATE_EXPIRATION] > 168h"
+- name: Home Assistant (daily)
+  group: daily
+  url: https://home.progamesigner.dev
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Windmill (daily)
+  group: daily
+  url: https://workflow.progamesigner.dev
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Seafile (daily)
+  group: daily
+  url: https://drive.progamesigner.dev
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Bifrost (daily)
+  group: daily
+  url: https://ai.progamesigner.dev
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Sleipnir (daily)
+  group: daily
+  url: https://code.progamesigner.dev
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Muninn (daily)
+  group: daily
+  url: https://memory.progamesigner.dev/healthz
+  interval: 24h
+  conditions:
+  - "[STATUS] == 200"
+  - "[CERTIFICATE_EXPIRATION] > 720h"
+  - "[RESPONSE_TIME] < 3000"
+- name: Cluster DNS (daily)
+  group: daily
+  url: "192.168.32.8"
+  interval: 24h
+  dns:
+    query_name: drive.progamesigner.dev
+    query_type: A
+  conditions:
+  - "[DNS_RCODE] == NOERROR"
+  - "[BODY] == 192.168.32.11"
+- name: Public DNS (daily)
+  group: daily
+  url: "1.1.1.1"
+  interval: 24h
+  dns:
+    query_name: drive.progamesigner.dev
+    query_type: A
+  conditions:
+  - "[DNS_RCODE] == NOERROR"
+  - "[BODY] == 192.168.32.11"
 gatus_external_endpoints: []
+gatus_extra_endpoints: []
 gatus_ghcr_repo: twin/gatus
 gatus_memory_limit: 128M
 gatus_port: 8080
