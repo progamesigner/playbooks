@@ -1,5 +1,5 @@
 gatus_architecture: amd64
-gatus_bind_address: 127.0.0.1
+gatus_bind_address: "[::]"
 gatus_data_dir: /opt/gatus
 gatus_endpoints:
 - name: Home Assistant
