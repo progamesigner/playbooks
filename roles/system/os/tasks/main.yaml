@@ -69,6 +69,9 @@
   - name: vm.max_map_count
     value: 262144
 
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Start services
   ansible.builtin.service:
     enabled: yes
@@ -77,4 +80,11 @@
   loop:
   - dbus-broker
   - ssh
-  - systemd-timesyncd
+
+- name: Start systemd-timesyncd if installed
+  ansible.builtin.service:
+    enabled: yes
+    name: systemd-timesyncd
+    state: started
+  when:
+  - "'systemd-timesyncd.service' in ansible_facts.services"
