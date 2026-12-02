@@ -5,6 +5,8 @@ version = 3
 
 [plugins]
   [plugins."io.containerd.cri.v1.images"]
+    discard_unpacked_layers = true
+
     [plugins."io.containerd.cri.v1.images".pinned_images]
       sandbox = "registry.k8s.io/pause:3.10"
 
