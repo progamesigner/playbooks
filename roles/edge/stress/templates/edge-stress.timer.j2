@@ -1,0 +1,9 @@
+[Unit]
+Description=Start the daily CPU burst at a random time
+
+[Timer]
+OnCalendar=*-*-* 00:00:00
+RandomizedDelaySec=20h
+
+[Install]
+WantedBy=timers.target

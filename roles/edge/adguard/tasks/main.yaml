@@ -1,0 +1,89 @@
+- name: Ensure adguard group
+  ansible.builtin.group:
+    name: adguard
+    system: yes
+
+- name: Ensure adguard user
+  ansible.builtin.user:
+    name: adguard
+    group: adguard
+    system: yes
+    shell: /usr/sbin/nologin
+    create_home: no
+
+- name: Ensure directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: adguard
+    group: adguard
+    mode: "0750"
+  loop:
+  - "{{ adguard_dir }}"
+  - "{{ adguard_dir }}/data"
+
+- name: Download AdGuard Home
+  ansible.builtin.get_url:
+    url: https://github.com/AdguardTeam/AdGuardHome/releases/download/{{ adguard_version }}/AdGuardHome_linux_amd64.tar.gz
+    dest: "{{ adguard_dir }}/AdGuardHome-{{ adguard_version }}.tar.gz"
+    mode: "0644"
+  register: adguard_archive
+
+- name: Install AdGuard Home binary
+  ansible.builtin.unarchive:
+    src: "{{ adguard_archive.dest }}"
+    dest: "{{ adguard_dir }}"
+    remote_src: yes
+    extra_opts: [--strip-components=2, ./AdGuardHome/AdGuardHome]
+    owner: adguard
+    group: adguard
+  when: adguard_archive.changed
+  register: adguard_binary
+
+- name: Render AdGuard Home systemd service
+  ansible.builtin.template:
+    src: adguard.service.j2
+    dest: /etc/systemd/system/adguard.service
+    mode: "0644"
+  register: adguard_service
+
+- name: Start AdGuard Home service
+  ansible.builtin.systemd_service:
+    name: adguard
+    daemon_reload: yes
+    enabled: yes
+    state: "{{ 'restarted' if (adguard_binary.changed or adguard_service.changed) else 'started' }}"
+
+- name: Check AdGuard Home config
+  ansible.builtin.stat:
+    path: "{{ adguard_dir }}/AdGuardHome.yaml"
+  register: adguard_config
+
+- name: Read Tailscale IP
+  ansible.builtin.command: tailscale ip -4
+  register: adguard_tailscale_ip
+  changed_when: false
+
+- name: Wait for AdGuard Home setup wizard
+  ansible.builtin.wait_for:
+    port: "{{ adguard_web_port }}"
+    host: 127.0.0.1
+    timeout: 60
+  when: not adguard_config.stat.exists
+
+- name: Configure AdGuard Home
+  ansible.builtin.uri:
+    url: http://127.0.0.1:{{ adguard_web_port }}/control/install/configure
+    method: POST
+    body_format: json
+    body:
+      web:
+        ip: 0.0.0.0
+        port: "{{ adguard_web_port | int }}"
+      dns:
+        ip: "{{ adguard_tailscale_ip.stdout }}"
+        port: 53
+      username: "{{ adguard_username }}"
+      password: "{{ adguard_password }}"
+  no_log: true
+  when: not adguard_config.stat.exists

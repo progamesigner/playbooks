@@ -27,6 +27,12 @@
   roles:
   - role: edge/gatus
     when: "'gatus' in (services | default([]))"
+  - role: edge/adguard
+    when: "'adguard' in (services | default([]))"
+  - role: edge/adguardhome-sync
+    when: "'adguardhome-sync' in (services | default([]))"
+  - role: edge/stress
+    when: "'stress' in (services | default([]))"
   tags:
   - edge
 

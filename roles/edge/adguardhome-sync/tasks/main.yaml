@@ -1,0 +1,67 @@
+- name: Ensure adguardhome-sync group
+  ansible.builtin.group:
+    name: adguardhome-sync
+    system: yes
+
+- name: Ensure adguardhome-sync user
+  ansible.builtin.user:
+    name: adguardhome-sync
+    group: adguardhome-sync
+    system: yes
+    shell: /usr/sbin/nologin
+    create_home: no
+
+- name: Ensure directory
+  ansible.builtin.file:
+    path: "{{ adguardhome_sync_dir }}"
+    state: directory
+    owner: adguardhome-sync
+    group: adguardhome-sync
+    mode: "0750"
+
+- name: Download adguardhome-sync
+  ansible.builtin.get_url:
+    url: https://github.com/bakito/adguardhome-sync/releases/download/v{{ adguardhome_sync_version }}/adguardhome-sync_{{ adguardhome_sync_version }}_linux_amd64.tar.gz
+    dest: "{{ adguardhome_sync_dir }}/adguardhome-sync-{{ adguardhome_sync_version }}.tar.gz"
+    mode: "0644"
+  register: adguardhome_sync_archive
+
+- name: Install adguardhome-sync binary
+  ansible.builtin.unarchive:
+    src: "{{ adguardhome_sync_archive.dest }}"
+    dest: "{{ adguardhome_sync_dir }}"
+    remote_src: yes
+    extra_opts: [adguardhome-sync]
+    owner: adguardhome-sync
+    group: adguardhome-sync
+  when: adguardhome_sync_archive.changed
+  register: adguardhome_sync_binary
+
+- name: Read Tailscale IP
+  ansible.builtin.command: tailscale ip -4
+  register: adguardhome_sync_replica_ip
+  changed_when: false
+
+- name: Render adguardhome-sync config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ adguardhome_sync_dir }}/config.yaml"
+    owner: adguardhome-sync
+    group: adguardhome-sync
+    mode: "0600"
+  no_log: true
+  register: adguardhome_sync_config
+
+- name: Render adguardhome-sync systemd service
+  ansible.builtin.template:
+    src: adguardhome-sync.service.j2
+    dest: /etc/systemd/system/adguardhome-sync.service
+    mode: "0644"
+  register: adguardhome_sync_service
+
+- name: Start adguardhome-sync service
+  ansible.builtin.systemd_service:
+    name: adguardhome-sync
+    daemon_reload: yes
+    enabled: yes
+    state: "{{ 'restarted' if (adguardhome_sync_binary.changed or adguardhome_sync_config.changed or adguardhome_sync_service.changed) else 'started' }}"

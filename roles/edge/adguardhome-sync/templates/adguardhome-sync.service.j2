@@ -1,0 +1,18 @@
+[Unit]
+Description=Sync AdGuard Home settings from the home cluster
+After=network-online.target adguard.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=adguardhome-sync
+Group=adguardhome-sync
+ExecStart={{ adguardhome_sync_dir }}/adguardhome-sync --config {{ adguardhome_sync_dir }}/config.yaml run
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

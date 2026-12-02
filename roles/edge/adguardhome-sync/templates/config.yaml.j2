@@ -1,0 +1,22 @@
+cron: "{{ adguardhome_sync_cron }}"
+runOnStart: true
+continueOnError: true
+
+origin:
+  url: {{ adguardhome_sync_origin_url }}
+  username: "{{ adguard_username }}"
+  password: "{{ adguard_password }}"
+
+replicas:
+- url: http://{{ adguardhome_sync_replica_ip.stdout }}:{{ adguard_web_port }}
+  username: "{{ adguard_username }}"
+  password: "{{ adguard_password }}"
+
+api:
+  port: 0
+
+features:
+  dhcp:
+    serverConfig: false
+    staticLeases: false
+  tlsConfig: false

@@ -1,0 +1,5 @@
+adguard_version: v1.0.1
+adguard_dir: /opt/AdGuardHome
+adguard_web_port: 3000
+adguard_username:
+adguard_password:

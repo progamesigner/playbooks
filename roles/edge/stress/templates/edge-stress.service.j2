@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily random CPU burst
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/edge-stress
+Nice=19
+CPUWeight=1
+DynamicUser=yes

@@ -1,0 +1,4 @@
+stress_load_min: 21
+stress_load_max: 24
+stress_minutes_min: 130
+stress_minutes_max: 200

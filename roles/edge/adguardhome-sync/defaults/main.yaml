@@ -1,0 +1,7 @@
+adguardhome_sync_version: 0.10.2
+adguardhome_sync_dir: /opt/adguardhome-sync
+adguardhome_sync_cron: "*/10 * * * *"
+adguardhome_sync_origin_url: https://adguard.progamesigner.dev
+adguard_web_port: 3000
+adguard_username:
+adguard_password:
