@@ -1,7 +1,11 @@
 ---
+web:
+  address: "{{ gatus_bind_address }}"
+  port: {{ gatus_port }}
+
 storage:
   type: sqlite
-  path: /data/data.db
+  path: {{ gatus_data_dir }}/data/data.db
 {% if gatus_telegram_token and gatus_telegram_chat_id %}
 
 alerting:

@@ -1,36 +1,62 @@
-- name: Install packages
-  ansible.builtin.package:
-    name: "{{ item }}"
-    state: latest
-  loop:
-  - docker-compose-plugin
+- name: Ensure gatus group
+  ansible.builtin.group:
+    name: gatus
+    system: yes
+
+- name: Ensure gatus user
+  ansible.builtin.user:
+    name: gatus
+    group: gatus
+    system: yes
+    shell: /usr/sbin/nologin
+    create_home: no
 
 - name: Ensure directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
+    owner: gatus
+    group: gatus
+    mode: "0750"
   loop:
   - "{{ gatus_data_dir }}"
   - "{{ gatus_data_dir }}/config"
   - "{{ gatus_data_dir }}/data"
 
+- name: Install Gatus binary from GHCR
+  ansible.builtin.script: >-
+    install-gatus.py
+    --repo "{{ gatus_ghcr_repo }}"
+    --version "{{ gatus_version }}"
+    --arch "{{ gatus_architecture }}"
+    --dest /usr/local/bin/gatus
+    --state-file "{{ gatus_data_dir }}/.gatus-digest"
+    {{ '--check' if ansible_check_mode else '' }}
+  args:
+    executable: python3
+  check_mode: no
+  register: gatus_binary
+  changed_when: "'UPDATED' in gatus_binary.stdout or 'WOULD_UPDATE' in gatus_binary.stdout"
+
 - name: Render Gatus config
   ansible.builtin.template:
     src: config.yaml.j2
     dest: "{{ gatus_data_dir }}/config/config.yaml"
-    mode: 0600
+    owner: gatus
+    group: gatus
+    mode: "0600"
   register: gatus_config
 
-- name: Render Gatus compose file
+- name: Render Gatus systemd service
   ansible.builtin.template:
-    src: compose.yaml.j2
-    dest: "{{ gatus_data_dir }}/compose.yaml"
-    mode: 0644
+    src: gatus.service.j2
+    dest: /etc/systemd/system/gatus.service
+    mode: "0644"
+  register: gatus_service
 
-- name: Start Gatus container
-  ansible.builtin.command: docker compose -f {{ gatus_data_dir }}/compose.yaml up -d --remove-orphans
-  changed_when: false
-
-- name: Restart Gatus on config change
-  ansible.builtin.command: docker compose -f {{ gatus_data_dir }}/compose.yaml restart gatus
-  when: gatus_config.changed
+- name: Start Gatus service
+  ansible.builtin.systemd_service:
+    name: gatus
+    daemon_reload: yes
+    enabled: yes
+    state: "{{ 'restarted' if (gatus_binary.changed or gatus_config.changed or gatus_service.changed) else 'started' }}"

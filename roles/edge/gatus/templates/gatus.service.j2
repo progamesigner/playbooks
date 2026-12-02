@@ -1,0 +1,21 @@
+[Unit]
+Description=Gatus status page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gatus
+Group=gatus
+Environment=GATUS_CONFIG_PATH={{ gatus_data_dir }}/config/config.yaml
+ExecStart=/usr/local/bin/gatus
+Restart=always
+RestartSec=5
+MemoryMax={{ gatus_memory_limit }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ gatus_data_dir }}/data
+
+[Install]
+WantedBy=multi-user.target

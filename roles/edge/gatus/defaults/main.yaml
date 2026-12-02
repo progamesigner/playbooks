@@ -1,4 +1,5 @@
-gatus_bind_address: 127.0.0.1:8080
+gatus_architecture: amd64
+gatus_bind_address: 127.0.0.1
 gatus_data_dir: /opt/gatus
 gatus_endpoints:
 - name: Home Assistant
@@ -44,7 +45,9 @@ gatus_endpoints:
   - "[STATUS] == 200"
   - "[CERTIFICATE_EXPIRATION] > 168h"
 gatus_external_endpoints: []
-gatus_image: twinproduction/gatus:v5.16.0
-gatus_memory_limit: 128m
+gatus_ghcr_repo: twin/gatus
+gatus_memory_limit: 128M
+gatus_port: 8080
 gatus_telegram_chat_id:
 gatus_telegram_token:
+gatus_version: v5.38.0

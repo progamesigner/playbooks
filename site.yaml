@@ -4,6 +4,7 @@
   - role: system/os
   - role: system/security
   - role: system/cloudflared
+    when: "'edge' not in group_names"
   - role: system/tailscale
   - role: system/upgrade
   tags:
