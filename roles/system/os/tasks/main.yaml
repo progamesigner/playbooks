@@ -16,7 +16,6 @@
     state: latest
   loop:
   - apt-transport-https
-  - bluez
   - ca-certificates
   - curl
   - dbus-broker
