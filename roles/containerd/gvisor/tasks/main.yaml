@@ -1,12 +1,13 @@
 - name: Add APT key
-  ansible.builtin.apt_key:
+  ansible.builtin.get_url:
     url: https://gvisor.dev/archive.key
-    keyring: /etc/apt/keyrings/gvisor-apt-keyring.gpg
+    dest: /etc/apt/keyrings/gvisor-apt-keyring.asc
+    mode: "0644"
 
 - name: Add APT repository
   ansible.builtin.apt_repository:
     filename: gvisor
-    repo: deb [arch={{ gvisor_architecture }} signed-by=/etc/apt/keyrings/gvisor-apt-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main
+    repo: deb [arch={{ gvisor_architecture }} signed-by=/etc/apt/keyrings/gvisor-apt-keyring.asc] https://storage.googleapis.com/gvisor/releases release main
 
 - name: Install packages
   ansible.builtin.package:

@@ -3,6 +3,13 @@
     update_cache: yes
     cache_valid_time: 3600
 
+- name: Ensure directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+  - /etc/apt/keyrings
+
 - name: Install packages
   ansible.builtin.package:
     name: "{{ item }}"

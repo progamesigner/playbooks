@@ -1,7 +1,8 @@
 - name: Add APT key
-  ansible.builtin.apt_key:
+  ansible.builtin.get_url:
     url: https://pkg.cloudflare.com/cloudflare-main.gpg
-    keyring: /etc/apt/keyrings/cloudflare-apt-keyring.gpg
+    dest: /etc/apt/keyrings/cloudflare-apt-keyring.gpg
+    mode: "0644"
 
 - name: Add APT repository
   ansible.builtin.apt_repository:
