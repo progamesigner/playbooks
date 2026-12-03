@@ -1,27 +1,34 @@
-- name: Install stress-ng
-  ansible.builtin.apt:
-    name: stress-ng
-    state: present
-    update_cache: yes
-
-- name: Render burst script
-  ansible.builtin.template:
-    src: edge-stress.sh.j2
-    dest: /usr/local/bin/edge-stress
-    mode: "0755"
-
-- name: Render burst systemd units
-  ansible.builtin.template:
-    src: "{{ item }}.j2"
-    dest: /etc/systemd/system/{{ item }}
-    mode: "0644"
+- name: Install packages
+  ansible.builtin.package:
+    name: "{{ item }}"
+    state: latest
   loop:
-  - edge-stress.service
-  - edge-stress.timer
+  - stress-ng
 
-- name: Start burst timer
+- name: Copy scripts
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0755"
+  loop:
+  - src: edge-stress.sh
+    dest: /usr/local/bin/edge-stress
+
+- name: Copy files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+  - src: edge-stress.service
+    dest: /etc/systemd/system/edge-stress.service
+  - src: edge-stress.timer
+    dest: /etc/systemd/system/edge-stress.timer
+
+- name: Start services
   ansible.builtin.systemd_service:
-    name: edge-stress.timer
     daemon_reload: yes
     enabled: yes
+    name: "{{ item }}"
     state: started
+  loop:
+  - edge-stress.timer

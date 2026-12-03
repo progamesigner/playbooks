@@ -1,15 +1,16 @@
-- name: Ensure gatus group
+- name: Ensure "gatus" group exists
   ansible.builtin.group:
     name: gatus
+    state: present
     system: yes
 
-- name: Ensure gatus user
+- name: Ensure "gatus" user exists
   ansible.builtin.user:
     name: gatus
-    group: gatus
-    system: yes
-    shell: /usr/sbin/nologin
     create_home: no
+    group: gatus
+    shell: /usr/sbin/nologin
+    system: yes
 
 - name: Ensure directories
   ansible.builtin.file:
@@ -23,7 +24,7 @@
   - "{{ gatus_data_dir }}/config"
   - "{{ gatus_data_dir }}/data"
 
-- name: Install Gatus binary from GHCR
+- name: Install Gatus
   ansible.builtin.script: >-
     install-gatus.py
     --repo "{{ gatus_ghcr_repo }}"
@@ -34,29 +35,43 @@
     {{ '--check' if ansible_check_mode else '' }}
   args:
     executable: python3
+  changed_when: "'UPDATED' in gatus_binary.stdout or 'WOULD_UPDATE' in gatus_binary.stdout"
   check_mode: no
   register: gatus_binary
-  changed_when: "'UPDATED' in gatus_binary.stdout or 'WOULD_UPDATE' in gatus_binary.stdout"
 
-- name: Render Gatus config
+- name: Copy configurations
   ansible.builtin.template:
-    src: config.yaml.j2
+    src: config.yaml
     dest: "{{ gatus_data_dir }}/config/config.yaml"
     owner: gatus
     group: gatus
     mode: "0600"
   register: gatus_config
 
-- name: Render Gatus systemd service
+- name: Copy files
   ansible.builtin.template:
-    src: gatus.service.j2
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+  - src: gatus.service
     dest: /etc/systemd/system/gatus.service
-    mode: "0644"
-  register: gatus_service
+  register: gatus_files
 
-- name: Start Gatus service
+- name: Start services
   ansible.builtin.systemd_service:
-    name: gatus
     daemon_reload: yes
     enabled: yes
-    state: "{{ 'restarted' if (gatus_binary.changed or gatus_config.changed or gatus_service.changed) else 'started' }}"
+    name: "{{ item }}"
+    state: started
+  loop:
+  - gatus
+
+- name: Restart services
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+    name: "{{ item }}"
+    state: restarted
+  loop:
+  - gatus
+  when:
+  - gatus_binary.changed or gatus_config.changed or gatus_files.changed

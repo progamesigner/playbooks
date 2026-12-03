@@ -1,15 +1,16 @@
-- name: Ensure adguard group
+- name: Ensure "adguard" group exists
   ansible.builtin.group:
     name: adguard
+    state: present
     system: yes
 
-- name: Ensure adguard user
+- name: Ensure "adguard" user exists
   ansible.builtin.user:
     name: adguard
-    group: adguard
-    system: yes
-    shell: /usr/sbin/nologin
     create_home: no
+    group: adguard
+    shell: /usr/sbin/nologin
+    system: yes
 
 - name: Ensure directories
   ansible.builtin.file:
@@ -29,47 +30,65 @@
     mode: "0644"
   register: adguard_archive
 
-- name: Install AdGuard Home binary
+- name: Install AdGuard Home
   ansible.builtin.unarchive:
     src: "{{ adguard_archive.dest }}"
     dest: "{{ adguard_dir }}"
     remote_src: yes
-    extra_opts: [--strip-components=2, ./AdGuardHome/AdGuardHome]
     owner: adguard
     group: adguard
-  when: adguard_archive.changed
+    extra_opts:
+    - --strip-components=2
+    - ./AdGuardHome/AdGuardHome
   register: adguard_binary
+  when:
+  - adguard_archive.changed
 
-- name: Render AdGuard Home systemd service
+- name: Copy files
   ansible.builtin.template:
-    src: adguard.service.j2
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+  - src: adguard.service
     dest: /etc/systemd/system/adguard.service
-    mode: "0644"
-  register: adguard_service
+  register: adguard_files
 
-- name: Start AdGuard Home service
+- name: Start services
   ansible.builtin.systemd_service:
-    name: adguard
     daemon_reload: yes
     enabled: yes
-    state: "{{ 'restarted' if (adguard_binary.changed or adguard_service.changed) else 'started' }}"
+    name: "{{ item }}"
+    state: started
+  loop:
+  - adguard
+
+- name: Restart services
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+    name: "{{ item }}"
+    state: restarted
+  loop:
+  - adguard
+  when:
+  - adguard_binary.changed or adguard_files.changed
 
 - name: Check AdGuard Home config
   ansible.builtin.stat:
     path: "{{ adguard_dir }}/AdGuardHome.yaml"
   register: adguard_config
 
-- name: Read Tailscale IP
+- name: Get Tailscale IP
   ansible.builtin.command: tailscale ip -4
-  register: adguard_tailscale_ip
   changed_when: false
+  register: adguard_tailscale_ip
 
 - name: Wait for AdGuard Home setup wizard
   ansible.builtin.wait_for:
-    port: "{{ adguard_web_port }}"
     host: 127.0.0.1
+    port: "{{ adguard_web_port }}"
     timeout: 60
-  when: not adguard_config.stat.exists
+  when:
+  - not adguard_config.stat.exists
 
 - name: Configure AdGuard Home
   ansible.builtin.uri:
@@ -85,5 +104,6 @@
         port: 53
       username: "{{ adguard_username }}"
       password: "{{ adguard_password }}"
-  no_log: true
-  when: not adguard_config.stat.exists
+  no_log: yes
+  when:
+  - not adguard_config.stat.exists

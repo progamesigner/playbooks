@@ -1,23 +1,26 @@
-- name: Ensure adguardhome-sync group
+- name: Ensure "adguardhome-sync" group exists
   ansible.builtin.group:
     name: adguardhome-sync
+    state: present
     system: yes
 
-- name: Ensure adguardhome-sync user
+- name: Ensure "adguardhome-sync" user exists
   ansible.builtin.user:
     name: adguardhome-sync
-    group: adguardhome-sync
-    system: yes
-    shell: /usr/sbin/nologin
     create_home: no
+    group: adguardhome-sync
+    shell: /usr/sbin/nologin
+    system: yes
 
-- name: Ensure directory
+- name: Ensure directories
   ansible.builtin.file:
-    path: "{{ adguardhome_sync_dir }}"
+    path: "{{ item }}"
     state: directory
     owner: adguardhome-sync
     group: adguardhome-sync
     mode: "0750"
+  loop:
+  - "{{ adguardhome_sync_dir }}"
 
 - name: Download adguardhome-sync
   ansible.builtin.get_url:
@@ -26,42 +29,58 @@
     mode: "0644"
   register: adguardhome_sync_archive
 
-- name: Install adguardhome-sync binary
+- name: Install adguardhome-sync
   ansible.builtin.unarchive:
     src: "{{ adguardhome_sync_archive.dest }}"
     dest: "{{ adguardhome_sync_dir }}"
     remote_src: yes
-    extra_opts: [adguardhome-sync]
     owner: adguardhome-sync
     group: adguardhome-sync
-  when: adguardhome_sync_archive.changed
+    extra_opts:
+    - adguardhome-sync
   register: adguardhome_sync_binary
+  when:
+  - adguardhome_sync_archive.changed
 
-- name: Read Tailscale IP
+- name: Get Tailscale IP
   ansible.builtin.command: tailscale ip -4
-  register: adguardhome_sync_replica_ip
   changed_when: false
+  register: adguardhome_sync_replica_ip
 
-- name: Render adguardhome-sync config
+- name: Copy configurations
   ansible.builtin.template:
-    src: config.yaml.j2
+    src: config.yaml
     dest: "{{ adguardhome_sync_dir }}/config.yaml"
     owner: adguardhome-sync
     group: adguardhome-sync
     mode: "0600"
-  no_log: true
+  no_log: yes
   register: adguardhome_sync_config
 
-- name: Render adguardhome-sync systemd service
+- name: Copy files
   ansible.builtin.template:
-    src: adguardhome-sync.service.j2
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+  - src: adguardhome-sync.service
     dest: /etc/systemd/system/adguardhome-sync.service
-    mode: "0644"
-  register: adguardhome_sync_service
+  register: adguardhome_sync_files
 
-- name: Start adguardhome-sync service
+- name: Start services
   ansible.builtin.systemd_service:
-    name: adguardhome-sync
     daemon_reload: yes
     enabled: yes
-    state: "{{ 'restarted' if (adguardhome_sync_binary.changed or adguardhome_sync_config.changed or adguardhome_sync_service.changed) else 'started' }}"
+    name: "{{ item }}"
+    state: started
+  loop:
+  - adguardhome-sync
+
+- name: Restart services
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+    name: "{{ item }}"
+    state: restarted
+  loop:
+  - adguardhome-sync
+  when:
+  - adguardhome_sync_binary.changed or adguardhome_sync_config.changed or adguardhome_sync_files.changed
