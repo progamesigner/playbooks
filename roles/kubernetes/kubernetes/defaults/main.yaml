@@ -1,2 +1,5 @@
 kubernetes_architecture: amd64
 kubernetes_release: "1.32"
+kubernetes_allowed_unsafe_sysctls:
+- net.ipv4.conf.all.rp_filter
+- net.ipv4.conf.all.src_valid_mark

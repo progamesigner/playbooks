@@ -27,6 +27,10 @@ networking:
 ---
 apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
+allowedUnsafeSysctls:
+{% for sysctl in kubernetes_allowed_unsafe_sysctls %}
+- {{ sysctl }}
+{% endfor %}
 clusterDNS:
 - {{ kubernetes_cluster_dns }}
 clusterDomain: {{ kubernetes_cluster_domain }}
