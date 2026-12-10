@@ -1,2 +1,6 @@
 system_timezone: UTC
 system_locale: en_US.UTF-8
+system_ntp_servers:
+- time.stdtime.gov.tw
+- time.cloudflare.com
+system_ntp_poll_interval_max: 512

@@ -9,6 +9,7 @@
     state: directory
   loop:
   - /etc/apt/keyrings
+  - /etc/systemd/timesyncd.conf.d
 
 - name: Install packages
   ansible.builtin.package:
@@ -95,10 +96,21 @@
   - dbus-broker
   - ssh
 
+- name: Configure systemd-timesyncd servers
+  ansible.builtin.copy:
+    dest: /etc/systemd/timesyncd.conf.d/servers.conf
+    content: |
+      [Time]
+      NTP={{ system_ntp_servers | join(' ') }}
+      PollIntervalMaxSec={{ system_ntp_poll_interval_max }}
+  register: systemd_timesyncd_conf
+  when:
+  - systemd_timesyncd_unit.stat.exists
+
 - name: Start systemd-timesyncd if installed
   ansible.builtin.systemd_service:
     enabled: yes
     name: systemd-timesyncd
-    state: started
+    state: "{{ 'restarted' if systemd_timesyncd_conf is changed else 'started' }}"
   when:
   - systemd_timesyncd_unit.stat.exists
