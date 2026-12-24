@@ -22,3 +22,25 @@
   loop:
   - name: vm.swappiness
     value: 0
+
+- name: Check iptables rules file
+  ansible.builtin.stat:
+    path: /etc/iptables/rules.v4
+  register: kubernetes_iptables_rules
+
+- name: Allow pod network in iptables rules file
+  ansible.builtin.lineinfile:
+    path: /etc/iptables/rules.v4
+    line: -A INPUT -s 10.0.0.0/12 -j ACCEPT
+    insertbefore: '^-A INPUT -j REJECT'
+  when:
+  - kubernetes_iptables_rules.stat.exists
+
+- name: Allow pod network in running iptables
+  ansible.builtin.shell: >-
+    iptables -C INPUT -s 10.0.0.0/12 -j ACCEPT 2>/dev/null
+    || { iptables -I INPUT 1 -s 10.0.0.0/12 -j ACCEPT && echo ADDED; }
+  changed_when: "'ADDED' in kubernetes_iptables_runtime.stdout"
+  register: kubernetes_iptables_runtime
+  when:
+  - kubernetes_iptables_rules.stat.exists
