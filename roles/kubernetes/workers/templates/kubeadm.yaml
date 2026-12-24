@@ -7,7 +7,18 @@ discovery:
 nodeRegistration:
   name: {{ inventory_hostname }}
   criSocket: unix:///var/run/containerd.sock
-  taints: []
+{% if kubernetes_node_address is defined or kubernetes_node_labels | default('') %}
+  kubeletExtraArgs:
+{% if kubernetes_node_address is defined %}
+  - name: node-ip
+    value: "{{ kubernetes_node_address }}"
+{% endif %}
+{% if kubernetes_node_labels | default('') %}
+  - name: node-labels
+    value: "{{ kubernetes_node_labels }}"
+{% endif %}
+{% endif %}
+  taints: {{ kubernetes_node_taints | default([]) | to_json }}
 ---
 apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
