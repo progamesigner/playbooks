@@ -77,6 +77,8 @@
   - role: kubernetes/kubernetes
   - role: kubernetes/workers
   - role: ceph/os
+    when: "'edge' not in group_names"
   - role: ceph/ceph
+    when: "'edge' not in group_names"
   tags:
   - kubernetes-worker
