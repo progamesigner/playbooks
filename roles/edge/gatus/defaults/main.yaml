@@ -37,13 +37,6 @@ gatus_endpoints:
   conditions:
   - "[STATUS] == 200"
   - "[CERTIFICATE_EXPIRATION] > 168h"
-- name: Sleipnir
-  group: default
-  url: https://code.progamesigner.dev
-  interval: 1m
-  conditions:
-  - "[STATUS] == 200"
-  - "[CERTIFICATE_EXPIRATION] > 168h"
 - name: Home Assistant (daily)
   group: daily
   url: https://home.progamesigner.dev
@@ -71,14 +64,6 @@ gatus_endpoints:
 - name: Bifrost (daily)
   group: daily
   url: https://ai.progamesigner.dev
-  interval: 24h
-  conditions:
-  - "[STATUS] == 200"
-  - "[CERTIFICATE_EXPIRATION] > 720h"
-  - "[RESPONSE_TIME] < 3000"
-- name: Sleipnir (daily)
-  group: daily
-  url: https://code.progamesigner.dev
   interval: 24h
   conditions:
   - "[STATUS] == 200"
