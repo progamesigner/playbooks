@@ -1,0 +1,86 @@
+- name: Ensure "github-runner" group exists
+  ansible.builtin.group:
+    name: github-runner
+    state: present
+    system: yes
+
+- name: Ensure "github-runner" user exists
+  ansible.builtin.user:
+    name: github-runner
+    create_home: no
+    home: "{{ github_runner_dir }}"
+    group: github-runner
+    shell: /usr/sbin/nologin
+    system: yes
+
+- name: Ensure directories
+  ansible.builtin.file:
+    path: "{{ github_runner_dir }}"
+    state: directory
+    owner: github-runner
+    group: github-runner
+    mode: "0700"
+
+- name: Check GitHub Actions runner config
+  ansible.builtin.stat:
+    path: "{{ github_runner_dir }}/.runner"
+    get_checksum: no
+  register: github_runner_config
+
+- name: Set up GitHub Actions runner
+  when:
+  - not github_runner_config.stat.exists
+  - not ansible_check_mode
+  block:
+  - name: Install packages
+    ansible.builtin.package:
+      name: acl
+      state: present
+
+  - name: Download GitHub Actions runner
+    ansible.builtin.get_url:
+      url: https://github.com/actions/runner/releases/download/v{{ github_runner_version }}/actions-runner-linux-x64-{{ github_runner_version }}.tar.gz
+      dest: /var/cache/github-runner-{{ github_runner_version }}.tar.gz
+      checksum: "sha256:{{ github_runner_sha256 }}"
+      mode: "0644"
+    register: github_runner_archive
+
+  - name: Get registration token
+    ansible.builtin.command: gh api --method POST repos/{{ github_runner_repository }}/actions/runners/registration-token --jq .token
+    delegate_to: localhost
+    become: no
+    no_log: yes
+    register: github_runner_token
+
+  - name: Install GitHub Actions runner
+    ansible.builtin.unarchive:
+      src: "{{ github_runner_archive.dest }}"
+      dest: "{{ github_runner_dir }}"
+      remote_src: yes
+    become_user: github-runner
+
+  - name: Configure GitHub Actions runner
+    ansible.builtin.command: >-
+      ./config.sh --unattended --url https://github.com/{{ github_runner_repository }}
+      --name {{ inventory_hostname | quote }} --labels {{ github_runner_labels | quote }}
+    args:
+      chdir: "{{ github_runner_dir }}"
+    environment:
+      ACTIONS_RUNNER_INPUT_TOKEN: "{{ github_runner_token.stdout }}"
+    become_user: github-runner
+    no_log: yes
+    register: github_runner_registration
+
+- name: Copy files
+  ansible.builtin.template:
+    src: github-runner.service
+    dest: /etc/systemd/system/github-runner.service
+  register: github_runner_files
+
+- name: Start services
+  ansible.builtin.systemd_service:
+    daemon_reload: yes
+    enabled: yes
+    name: github-runner
+    state: "{{ 'restarted' if github_runner_files.changed or github_runner_registration.changed else 'started' }}"
+  when: not ansible_check_mode

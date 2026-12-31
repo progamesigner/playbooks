@@ -1,0 +1,23 @@
+[Unit]
+Description=GitHub Actions runner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=github-runner
+Group=github-runner
+Environment=HOME={{ github_runner_dir }}
+WorkingDirectory={{ github_runner_dir }}
+ExecStart=/bin/bash ./bin/runsvc.sh
+Restart=always
+RestartSec=5
+MemoryMax={{ github_runner_memory_limit }}
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ github_runner_dir }}
+
+[Install]
+WantedBy=multi-user.target
